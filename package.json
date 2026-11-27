@@ -1,0 +1,39 @@
+{
+  "name": "@steelrework/vk-mail-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for VK Mail & Mail.ru (@mail.ru, @vk.com, @bk.ru, @inbox.ru, @list.ru) with 1-click OAuth2 (XOAUTH2) and App Password auth, full attachments, replies, stdio & Streamable HTTP.",
+  "type": "module",
+  "main": "src/cli.mjs",
+  "bin": {
+    "vk-mail-mcp": "src/cli.mjs"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs",
+    "login": "node src/cli.mjs login",
+    "http": "node src/cli.mjs --http"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mailru",
+    "vk-mail",
+    "imap",
+    "smtp",
+    "xoauth2",
+    "oauth2",
+    "steelrework",
+    "ai-agent"
+  ],
+  "author": "Timofey Kharitonov (SteelRework)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "imapflow": "^1.0.180",
+    "mailparser": "^3.7.2",
+    "nodemailer": "^6.10.1",
+    "zod": "^3.24.2"
+  }
+}
