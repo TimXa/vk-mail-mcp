@@ -313,7 +313,7 @@ export function createMailMcpServer(authOverride = null) {
       const auth = await resolveAuth(authOverride);
       const transport = createSmtpTransport(auth);
       const from = auth.fromName ? `"${auth.fromName}" <${auth.user}>` : auth.user;
-      const info = await transport.sendMail({
+      const mailOptions = {
         from,
         to,
         cc,
@@ -322,12 +322,26 @@ export function createMailMcpServer(authOverride = null) {
         text: text || undefined,
         html: html || undefined,
         attachments: normalizeAttachments(attachments),
-      });
+      };
+      const info = await transport.sendMail(mailOptions);
+      let savedToSent = false;
+      try {
+        const raw = await buildRawMime({ ...mailOptions, messageId: info.messageId });
+        await withImap(authOverride, async (client) => {
+          const sentFolder = await findSpecialFolder(client, "\\Sent", ["Отправленные", "Sent"]);
+          if (sentFolder) {
+            await client.append(sentFolder, raw, ["\\Seen"]);
+            savedToSent = true;
+          }
+        });
+      } catch {
+        // Non-fatal: email was already delivered via SMTP
+      }
       return {
         content: [
           {
             type: "text",
-            text: JSON.stringify({ ok: true, messageId: info.messageId, accepted: info.accepted, authMode: auth.mode }, null, 2),
+            text: JSON.stringify({ ok: true, messageId: info.messageId, accepted: info.accepted, savedToSent, authMode: auth.mode }, null, 2),
           },
         ],
       };
@@ -377,7 +391,7 @@ export function createMailMcpServer(authOverride = null) {
       const subj = /^re:/i.test(orig.subject) ? orig.subject : `Re: ${orig.subject}`;
       const refs = [...orig.references, orig.messageId].filter(Boolean);
 
-      const info = await transport.sendMail({
+      const mailOptions = {
         from,
         to: orig.replyTo,
         cc,
@@ -387,12 +401,26 @@ export function createMailMcpServer(authOverride = null) {
         inReplyTo: orig.messageId || undefined,
         references: refs.length ? refs.join(" ") : undefined,
         attachments: normalizeAttachments(attachments),
-      });
+      };
+      const info = await transport.sendMail(mailOptions);
+      let savedToSent = false;
+      try {
+        const raw = await buildRawMime({ ...mailOptions, messageId: info.messageId });
+        await withImap(authOverride, async (client) => {
+          const sentFolder = await findSpecialFolder(client, "\\Sent", ["Отправленные", "Sent"]);
+          if (sentFolder) {
+            await client.append(sentFolder, raw, ["\\Seen"]);
+            savedToSent = true;
+          }
+        });
+      } catch {
+        // Non-fatal
+      }
       return {
         content: [
           {
             type: "text",
-            text: JSON.stringify({ ok: true, to: orig.replyTo, subject: subj, messageId: info.messageId }, null, 2),
+            text: JSON.stringify({ ok: true, to: orig.replyTo, subject: subj, messageId: info.messageId, savedToSent }, null, 2),
           },
         ],
       };
